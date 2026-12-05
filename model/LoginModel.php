@@ -147,6 +147,16 @@ class LoginModel
         ];
     }
 
+    /** O link de redefinição existe e ainda não venceu (nem foi usado: usar apaga o token). */
+    public function tokenRecuperacaoValido(string $token): bool
+    {
+        $stmt = $this->conn->prepare(
+            'SELECT 1 FROM usuarios WHERE token_recuperacao = :token AND token_expira > NOW()'
+        );
+        $stmt->execute([':token' => $token]);
+        return (bool) $stmt->fetchColumn();
+    }
+
     public function resetarSenha($token, $senha, $confirmarSenha)
     {
         if ($senha !== $confirmarSenha) {
@@ -176,14 +186,22 @@ class LoginModel
 
         $senhaHash = password_hash($senha, PASSWORD_DEFAULT);
 
+        // O link vale uma vez só: o token é apagado junto com a troca da senha
         $stmt = $this->conn->prepare("
             UPDATE usuarios
-            SET senha = :senha, token_recuperacao = NULL, token_expira = NULL
+            SET senha = :senha, token_recuperacao = NULL, token_expira = NULL, token = NULL
             WHERE id = :id
         ");
         $stmt->bindParam(':senha', $senhaHash);
         $stmt->bindParam(':id', $user['id']);
         $stmt->execute();
+
+        // Senha nova derruba todas as sessões abertas: se alguém tinha acesso, perde
+        try {
+            $this->conn->prepare('DELETE FROM sessoes WHERE id_usuario = ?')->execute([$user['id']]);
+        } catch (\PDOException $e) {
+            // sem tabela sessoes (migration não rodou): o token antigo já foi limpo acima
+        }
 
         return ["success" => true, "mensagem" => "Senha redefinida com sucesso!"];
     }

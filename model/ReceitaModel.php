@@ -15,6 +15,29 @@ class ReceitaModel
         $this->conn = Database::getInstance()->getConnection();
     }
 
+    /** As receitas mais salvas, no mesmo formato da listagem (usado pelos cards). */
+    public function maisSalvas(int $limite): array
+    {
+        $stmt = $this->conn->prepare("SELECT
+                r.id, r.titulo, r.resumo, r.dificuldade, r.tempo_hora, r.tempo_min,
+                r.porcoes, r.tipo_porcao, r.qtd_fav, r.media_avaliacao, r.qtd_avaliacoes,
+                r.data_criacao, r.imagem1,
+                u.nome AS autor, u.apelido AS autor_apelido,
+                MIN(c.nome) AS categoria
+            FROM receitas r
+            JOIN usuarios u ON r.id_usuario = u.id
+            LEFT JOIN receita_subcategoria rs ON rs.id_receita = r.id
+            LEFT JOIN subcategorias s ON s.id = rs.id_subcategoria
+            LEFT JOIN categorias c ON c.id = s.id_categoria
+            GROUP BY r.id
+            ORDER BY r.qtd_fav DESC, r.id DESC
+            LIMIT :limite");
+        $stmt->bindValue(':limite', $limite, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function listarTodas($pesquisa = '')
     {
         if (!empty($pesquisa)) {

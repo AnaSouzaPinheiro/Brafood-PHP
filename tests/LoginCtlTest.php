@@ -180,39 +180,6 @@ class LoginCtlTest extends TestCase
     }
 
     // -------------------------------------------------------------------------
-    // resetarSenha
-    // -------------------------------------------------------------------------
-
-    public function testResetarSenhaDadosIncompletos(): void
-    {
-        $ctl = new LoginCtl($this->createMock(LoginModel::class), $this->apelidoMock(), $this->limitador());
-
-        $resultado = $ctl->resetarSenha(['token' => 'abc']);
-
-        $this->assertFalse($resultado['success']);
-        $this->assertEquals('Dados incompletos.', $resultado['message']);
-    }
-
-    public function testResetarSenhaComSucesso(): void
-    {
-        $model = $this->createMock(LoginModel::class);
-        $model->method('resetarSenha')->willReturn(['success' => true]);
-
-        $ctl = new LoginCtl($this->createMock(LoginModel::class), $this->apelidoMock(), $this->limitador());
-        $ref = new ReflectionProperty(LoginCtl::class, 'model');
-        $ref->setAccessible(true);
-        $ref->setValue($ctl, $model);
-
-        $resultado = $ctl->resetarSenha([
-            'token'          => 'token123',
-            'senha'          => 'Nova@Senha1',
-            'confirmarSenha' => 'Nova@Senha1',
-        ]);
-
-        $this->assertTrue($resultado['success']);
-    }
-
-    // -------------------------------------------------------------------------
     // enviarRecuperacaoSenha
     // -------------------------------------------------------------------------
 

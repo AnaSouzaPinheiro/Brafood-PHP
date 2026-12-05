@@ -11,6 +11,9 @@ RedirectMatch 403 ^/(.*/)?(vendor|logs|tests|cache|\.git)(/|$)
 RewriteCond %{HTTP:Authorization} ^(.*)
 RewriteRule ^ - [E=HTTP_AUTHORIZATION:%1]
 
+# Tabela de rotas: só é lida pelo index.php, nunca acessada direto
+RewriteRule ^routes/api\.php$ - [F,L]
+
 # Uploads são só imagens: nunca devolve nem executa scripts dessa pasta
 RewriteRule ^uploads/.*\.(php[0-9]?|phtml|phar|pl|py|cgi|sh)$ - [F,L]
 

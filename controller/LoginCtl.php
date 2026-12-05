@@ -136,28 +136,6 @@ class LoginCtl
         return $result;
     }
 
-    public function resetarSenha(array $data): array
-    {
-        if (
-            empty($data['token']) ||
-            empty($data['senha']) ||
-            empty($data['confirmarSenha'])
-        ) {
-            http_response_code(400);
-
-            return [
-                'success' => false,
-                'message' => 'Dados incompletos.'
-            ];
-        }
-
-        return $this->model->resetarSenha(
-            $data['token'],
-            $data['senha'],
-            $data['confirmarSenha']
-        );
-    }
-
     /** Resposta única da recuperação de senha: não revela se o e-mail tem conta. */
     private const RESPOSTA_RECUPERACAO = [
         'success' => true,
