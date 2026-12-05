@@ -1,18 +1,39 @@
 name: Deploy API
 
+# Testes a cada push na develop e na main. O deploy só acontece na main,
+# e só se os testes passarem: com teste quebrado, a API fica na versão anterior.
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
 
-concurrency:
-  group: deploy-prod
-  cancel-in-progress: false
-
 jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, gd, pdo_mysql
+          coverage: none
+
+      - name: Instalar dependências (com as de desenvolvimento)
+        run: composer install --no-interaction --no-progress
+
+      # Os testes não usam banco nem .env (ver tests/bootstrap.php)
+      - name: Rodar testes
+        run: vendor/bin/phpunit
+
   deploy:
+    needs: testes
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
+    concurrency:
+      group: deploy-prod
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
 
