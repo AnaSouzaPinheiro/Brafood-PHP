@@ -170,6 +170,36 @@ class ReceitaCtlTest extends TestCase
         $this->assertEquals('Receita não encontrada.', $resultado['mensagem']);
     }
 
+    public function testBuscarPorIdComLinhaVaziaDoBancoTambemNaoEncontra(): void
+    {
+        // A consulta agrupada devolve uma linha com campos nulos para id inexistente
+        $receitaModel = $this->createMock(ReceitaModel::class);
+        $receitaModel->method('buscarPorId')->willReturn(['id' => null, 'titulo' => null]);
+
+        $ctl = new ReceitaCtl($this->createMock(ReceitaModel::class), $this->createMock(CategoriaModel::class));
+        $rR = new ReflectionProperty(ReceitaCtl::class, 'receitaModel');
+        $rR->setAccessible(true);
+        $rR->setValue($ctl, $receitaModel);
+
+        $resultado = $ctl->buscarPorId(999);
+
+        $this->assertEquals('Receita não encontrada.', $resultado['mensagem']);
+    }
+
+    public function testPopularesLimitaQuantidadeEntre1e12(): void
+    {
+        $receitaModel = $this->createMock(ReceitaModel::class);
+        $receitaModel->expects($this->exactly(3))->method('maisSalvas')
+            ->with($this->callback(fn ($n) => in_array($n, [1, 4, 12], true)))
+            ->willReturn([]);
+
+        $ctl = new ReceitaCtl($receitaModel, $this->createMock(CategoriaModel::class));
+
+        $ctl->populares(new \App\Http\Request('GET', '/', ['limite' => '999']));
+        $ctl->populares(new \App\Http\Request('GET', '/', ['limite' => '-5']));
+        $ctl->populares(new \App\Http\Request('GET', '/'));
+    }
+
     public function testBuscarPorIdComSucesso(): void
     {
         $receitaFake = ['id' => 1, 'titulo' => 'Pão de queijo'];

@@ -70,6 +70,7 @@ Rotas REST declaradas em um único arquivo e despachadas pelo `index.php` (`App\
 | PUT | `/quadros/{id}/receitas/ordem` | Bearer | Ordem das receitas no quadro |
 | DELETE | `/quadros/{id}/receitas/{idReceita}` | Bearer | Remove uma receita do quadro |
 | GET | `/receitas/{id}/quadros` | Bearer | Se a receita é favorita, status, nota e em quais quadros está |
+| GET | `/receitas/populares?limite=` | Não | As receitas mais salvas (até 12), no formato da listagem |
 | GET | `/senha/redefinir/{token}` | Não | Confere se o link de redefinição ainda vale (uso único, 1 hora) |
 | POST | `/senha/redefinir` | Não | Redefine a senha (`token`, `senha`, `confirmarSenha`) e encerra as sessões abertas da conta |
 | GET | `/quadros/publico/{token}` | Não | Quadro compartilhado por link |

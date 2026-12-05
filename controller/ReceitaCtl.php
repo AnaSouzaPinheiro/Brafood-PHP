@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Http\Request;
 use App\Model\CategoriaModel;
 use App\Model\ReceitaModel;
 use App\Service\ImageCleanupService;
@@ -60,6 +61,13 @@ class ReceitaCtl
         );
     }
 
+    /** GET /receitas/populares?limite=4 — as mais salvas (sugestões da página não encontrada) */
+    public function populares(Request $req): array
+    {
+        $limite = max(1, min(12, (int) $req->query('limite', 4)));
+        return $this->receitaModel->maisSalvas($limite);
+    }
+
     public function listarTodas($pesquisa = '')
     {
         return $this->receitaModel->listarTodas($pesquisa);
@@ -83,7 +91,9 @@ class ReceitaCtl
 
         $receita = $this->receitaModel->buscarPorId($id);
 
-        if (!$receita) {
+        // A consulta agrupada devolve uma linha só com campos nulos quando o id
+        // não existe: sem id na resposta, a receita não existe
+        if (!$receita || empty($receita['id'])) {
             http_response_code(404);
 
             return [

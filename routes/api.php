@@ -14,6 +14,7 @@
  */
 
 use App\Controller\QuadroCtl;
+use App\Controller\ReceitaCtl;
 use App\Controller\RedefinicaoSenhaCtl;
 use App\Http\Router;
 
@@ -24,6 +25,9 @@ return function (Router $router): void {
         ->middleware('throttle:senha-verificar,30,900');
     $router->post('/senha/redefinir', [RedefinicaoSenhaCtl::class, 'redefinir'])
         ->middleware('throttle:senha-redefinir,10,900');
+
+    // ---- Receitas ---------------------------------------------------------------
+    $router->get('/receitas/populares', [ReceitaCtl::class, 'populares']);
 
     // ---- Quadros públicos (sem login) ----------------------------------------
     $router->get('/quadros/publico/{token}', [QuadroCtl::class, 'publico']);
