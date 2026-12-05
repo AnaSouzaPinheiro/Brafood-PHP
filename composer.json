@@ -10,6 +10,7 @@
       "psr-4": {
           "App\\Config\\": "config/",
           "App\\Controller\\": "controller/",
+          "App\\Http\\": "http/",
           "App\\Model\\": "model/",
           "App\\Service\\": "service/"
       }

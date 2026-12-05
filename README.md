@@ -53,7 +53,28 @@ API REST em PHP e MySQL/MariaDB do BraFood, uma aplicação web de receitas. Ate
 
 ## Endpoints
 
-Todas as rotas ficam em `/routes/<arquivo>.php` (não há roteador central). Corpo em JSON, exceto onde indicado. "Bearer" significa o header `Authorization: Bearer <token>`.
+Corpo em JSON, exceto onde indicado. "Bearer" significa o header `Authorization: Bearer <token>`.
+
+### Roteador central (`routes/api.php`)
+
+Rotas REST declaradas em um único arquivo e despachadas pelo `index.php` (`App\Http\Router`), com parâmetros na URL (`/quadros/{id}`), grupos com prefixo e middlewares: `auth` (token Bearer), `admin` e `throttle` (limite de chamadas por usuário/IP). Erros saem sempre no formato `{ success: false, error, mensagem }`, com o status HTTP correspondente (401, 403, 404, 405, 422, 429).
+
+| Método | Rota | Autenticação | Descrição |
+| --- | --- | --- | --- |
+| GET, POST | `/quadros` | Bearer | Lista (com o quadro virtual Favoritos) e cria quadros (`nome`, `descricao`, `idsReceitas`) |
+| PUT | `/quadros/ordem` | Bearer | Ordem dos quadros (`ordem: [ids]`) |
+| GET, PUT, DELETE | `/quadros/{id}` | Bearer | Detalhe com receitas, edição e exclusão |
+| PUT | `/quadros/{id}/publico` | Bearer | Liga/desliga o link público (`publico`) |
+| GET | `/quadros/{id}/compras?ids=` | Bearer | Lista de compras com os ingredientes das receitas escolhidas |
+| POST, DELETE | `/quadros/{id}/receitas` | Bearer | Adiciona ou remove receitas em massa (`idsReceitas`) |
+| PUT | `/quadros/{id}/receitas/ordem` | Bearer | Ordem das receitas no quadro |
+| DELETE | `/quadros/{id}/receitas/{idReceita}` | Bearer | Remove uma receita do quadro |
+| GET | `/receitas/{id}/quadros` | Bearer | Se a receita é favorita, status, nota e em quais quadros está |
+| GET | `/quadros/publico/{token}` | Não | Quadro compartilhado por link |
+| GET | `/usuarios/{apelido}/quadros` | Não | Quadros públicos de um autor |
+
+### Endpoints em arquivo (`/routes/<arquivo>.php`)
+
 
 | Método | Rota | Autenticação | Descrição |
 | --- | --- | --- | --- |
@@ -80,8 +101,6 @@ Todas as rotas ficam em `/routes/<arquivo>.php` (não há roteador central). Cor
 | POST, DELETE | `avaliacao.php` | Bearer | Salva ou remove a nota do usuário logado |
 | GET | `comentarios.php?receita=` | Não | Comentários da receita |
 | POST, PUT, DELETE | `comentarios.php` | Bearer | Cria, edita (autor) ou exclui (autor ou admin) |
-| GET, POST, PUT, DELETE | `quadros.php` | Bearer | Quadros do usuário, itens, ordem, visibilidade e lista de compras |
-| GET | `quadro_publico.php?token=` / `?apelido=` | Não | Quadro público por link ou quadros públicos de um autor |
 | GET | `compartilha_ingredientes.php` | Não | Link de WhatsApp com os ingredientes |
 | GET | `slide_home.php?limit=` | Não | Slide da home |
 | GET | `secoes_carrossel.php` | Não | Seções da home (cache de 6 h) |
@@ -162,7 +181,7 @@ GET /routes/receitas_categoria.php?id=3&ordenar=mais_novos&dificuldades=1,2&temp
 
 ## Arquitetura e estrutura de pastas
 
-Cada arquivo em `routes/` é um endpoint: lê a requisição, chama um Controller, que usa Models (PDO) e Services, e responde em JSON.
+O `index.php` recebe as requisições e o roteador (`http/`) encontra a rota em `routes/api.php`, passa pelos middlewares e chama a ação do Controller, que usa Models (PDO) e Services e devolve o JSON. Os endpoints em arquivo seguem o mesmo fluxo a partir do próprio arquivo em `routes/`.
 
 ```text
 BraFood-PHP/
@@ -171,10 +190,11 @@ BraFood-PHP/
 ├── .env.example                   # Modelo das variáveis de ambiente
 ├── composer.json
 ├── phpunit.xml
-├── index.php                      # Resposta 404 em JSON (não é um roteador)
+├── index.php                      # Ponto de entrada do roteador central
 ├── thumb.php                      # Gera e serve miniaturas de receitas
 ├── config/                        # Auth, Database (PDO singleton), Logger, CORS, leitura do .env
-├── routes/                        # Um arquivo por endpoint (admin/, ai/, receitas/ em subpastas)
+├── http/                          # Router, Request, Response, HttpException e middlewares
+├── routes/                        # api.php (tabela de rotas) e endpoints em arquivo
 ├── controller/                    # Regras de negócio e validações
 ├── model/                         # Acesso ao banco
 ├── service/                       # AiService, UploadService, ApelidoService, ReceitaDiffService,
